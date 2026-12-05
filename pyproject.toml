@@ -1,0 +1,37 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "impactData.settings"
+# Les scripts test_*.py à la racine sont des scripts manuels sur la base de dev,
+# pas des tests : on ne collecte que dans les apps.
+testpaths = ["impactData", "core", "accounts", "audit", "collecte", "bulkops", "portal", "outreach"]
+python_files = ["tests.py", "test_*.py"]
+addopts = "--strict-markers -ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["venv", ".venv", "*/migrations/*", "staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+# Code v1 : seules les erreurs bloquantes (syntaxe, noms non définis) sont vérifiées.
+# Le nettoyage se fera au fil des lots qui touchent ces fichiers.
+"core/**" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"create_agent_with_objectives.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_adherent_api.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_all_forms_with_reference_values.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_all_items.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_api.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_api_simple.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_complete_permissions.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_objectives.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_parameters.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_parameters_complete.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_permissions_system.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_personnel_api.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_reference_values.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_reference_values_integration.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"test_search_apis.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"update_all_views_permissions.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]
+"update_templates_permissions.py" = ["E", "F401", "F541", "F811", "F841", "W", "I", "B", "UP", "DJ"]

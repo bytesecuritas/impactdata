@@ -1,0 +1,52 @@
+{% extends 'core/base.html' %}
+{% block title %}Journal d'audit - Impact Data{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <h1 class="h3 mb-3"><i class="fas fa-clipboard-list"></i> Journal d'audit</h1>
+  <p class="text-muted small">Journal en ajout seul : aucune entrée ne peut être modifiée ni supprimée.</p>
+
+  <form method="get" class="row g-2 align-items-end mb-3">
+    {% for field in form %}
+      <div class="col-md-2">
+        <label class="form-label small mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+      </div>
+    {% endfor %}
+    <div class="col-md-12">
+      <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-filter"></i> Filtrer</button>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'audit:log_list' %}">Réinitialiser</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+      <thead>
+        <tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Avant</th><th>Après</th><th>IP</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in page %}
+          <tr>
+            <td class="text-nowrap">{{ entry.created_at|date:"d/m/Y H:i:s" }}</td>
+            <td>{{ entry.actor_label|default:entry.get_actor_type_display }}</td>
+            <td><code>{{ entry.action }}</code></td>
+            <td>{% if entry.target_type %}<code>{{ entry.target_type }}#{{ entry.target_id }}</code><br><small>{{ entry.target_label }}</small>{% endif %}</td>
+            <td><pre class="small mb-0">{{ entry.before|default_if_none:""|pprint }}</pre></td>
+            <td><pre class="small mb-0">{{ entry.after|default_if_none:""|pprint }}</pre></td>
+            <td class="small">{{ entry.ip_address|default:"" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted">Aucune entrée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav><ul class="pagination pagination-sm">
+      {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ query }}&page={{ page.previous_page_number }}">Précédent</a></li>{% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+      {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ query }}&page={{ page.next_page_number }}">Suivant</a></li>{% endif %}
+    </ul></nav>
+  {% endif %}
+</div>
+{% endblock %}

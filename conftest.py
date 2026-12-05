@@ -15,3 +15,9 @@ def celery_app_with_worker():
 
     with start_worker(app, perform_ping_check=False, pool='solo', loglevel='WARNING'):
         yield app
+
+
+@pytest.fixture(autouse=True)
+def _fast_password_hasher(settings):
+    """Hachage rapide en test uniquement : PBKDF2 coûte plusieurs secondes par utilisateur créé."""
+    settings.PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

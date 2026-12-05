@@ -28,6 +28,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', redirect_to_login, name='home'),
     path('core/', include('core.urls')),
+    path('audit/', include('audit.urls')),
 ]
 
 # Configuration pour les fichiers média en développement

@@ -1,0 +1,31 @@
+# Services de développement : PostgreSQL et Redis.
+# Django et Celery tournent en local, dans le venv (voir README, section « Développement v2 »).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: impactdata
+      POSTGRES_USER: impactdata
+      POSTGRES_PASSWORD: impactdata
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U impactdata -d impactdata"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

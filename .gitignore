@@ -27,3 +27,8 @@ myEnv/
 staticfiles/
 private_media/
 demo_video/
+
+# Outils v2
+.venv/
+.pytest_cache/
+.ruff_cache/

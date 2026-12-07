@@ -178,6 +178,22 @@
                                     <i class="fas fa-cogs"></i> Paramètres
                                 </a>
                             </li>
+
+                            <!-- v2 : journal d'audit (admin, superadmin) et paramètres globaux (superadmin) -->
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'audit' and request.resolver_match.url_name == 'log_list' %}active{% endif %}"
+                                   href="{% url 'audit:log_list' %}">
+                                    <i class="fas fa-clipboard-list"></i> Journal d'audit
+                                </a>
+                            </li>
+                            {% if user.is_superuser %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'global_params' %}active{% endif %}"
+                                   href="{% url 'audit:global_params' %}">
+                                    <i class="fas fa-sliders-h"></i> Paramètres globaux
+                                </a>
+                            </li>
+                            {% endif %}
                         {% elif user.role == 'superviseur' %}
                             <!-- Menu Superviseur -->
                             <li class="nav-item">

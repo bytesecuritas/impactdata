@@ -3,7 +3,56 @@
 ## 📋 Description
 Système de gestion des adhérents, organisations et interactions avec gestion des rôles et objectifs. Application Django complète avec système de badges, QR codes, et gestion des permissions dynamiques.
 
-## 🚀 Installation Complète
+## 🧑‍💻 Développement (v2)
+
+La v2 utilise **PostgreSQL** et **Redis** (via Docker) et **Celery** pour les traitements en arrière-plan.
+Prérequis : Python 3.12, Docker avec Compose, et [uv](https://docs.astral.sh/uv/) (ou `python -m venv` + `pip`).
+
+```bash
+# 1. Services : PostgreSQL + Redis
+docker compose up -d
+
+# 2. Environnement Python
+uv venv --python 3.12 .venv
+source .venv/bin/activate
+uv pip install -r requirements-dev.txt
+
+# 3. Configuration
+cp .env.example .env            # puis renseigner SECRET_KEY et l'e-mail si besoin
+
+# 4. Base de données
+python manage.py migrate
+python manage.py initialize_reference_values
+python manage.py initialize_permissions
+python manage.py createsuperuser
+
+# 5. Lancer
+python manage.py runserver                  # http://127.0.0.1:8000
+celery -A impactData worker -l info         # dans un 2e terminal (tâches de fond)
+celery -A impactData beat -l info           # dans un 3e terminal (tâches planifiées)
+```
+
+### Tests et lint
+
+```bash
+python -m pytest          # nécessite docker compose up (PostgreSQL + Redis)
+ruff check .
+```
+
+Les tests vivent dans `<app>/tests/`. Les scripts `test_*.py` à la racine sont d'anciens
+scripts manuels qui tournent sur la base de dev : ils ne sont pas lancés par `pytest`.
+La CI (GitHub Actions) exécute le lint et les tests sur chaque PR vers `main` et `v2`.
+
+### Organisation du travail
+
+- `main` : production (v1). Correctifs urgents uniquement, par PR.
+- `v2` : branche d'intégration de la v2. Tout y arrive par PR.
+- `lot/L<n>-<sujet>` : une branche par lot (voir les issues du jalon `v2.0`), PR vers `v2`.
+
+## 🚀 Installation Complète (v1)
+
+> Cette section décrit l'installation v1 (SQLite/MySQL). Sur la branche `v2`, suivre
+> plutôt la section « Développement (v2) » ci-dessus.
 
 ### Prérequis Système
 

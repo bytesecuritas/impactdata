@@ -12,14 +12,17 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import os
 from pathlib import Path
-from decouple import Config, RepositoryEnv
+
+import dj_database_url
+from decouple import AutoConfig, Csv
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Chemin explicite vers .env
-env_path = BASE_DIR / '.env'
-config = Config(RepositoryEnv(env_path))
+# Configuration lue dans les variables d'environnement, puis dans .env s'il existe
+# (voir .env.example). Aucune valeur sensible n'est codée en dur.
+config = AutoConfig(search_path=BASE_DIR)
 
 # Configuration Email - TEMPORAIREMENT DÉSACTIVÉ POUR LE DÉVELOPPEMENT
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
@@ -44,16 +47,20 @@ DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@impact-data.o
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # SECRET_KEY = 'django-insecure-1hx-1*cc_h!@!m(rzdx@reji*7k@uj+vh&@*hzvsh3gq#bfca)'
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-temp-key-for-development-only-change-in-production')
+_DEV_SECRET_KEY = 'django-insecure-temp-key-for-development-only-change-in-production'
+SECRET_KEY = config('SECRET_KEY', default=_DEV_SECRET_KEY)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=False, cast=bool)
+
+if not DEBUG and SECRET_KEY == _DEV_SECRET_KEY:
+    raise ImproperlyConfigured("SECRET_KEY doit être défini quand DEBUG=False.")
 
 # Configuration pour les emails de développement (console)
 # if DEBUG and not EMAIL_HOST_USER:
 #     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver', '*']
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
 
 
 # Application definition
@@ -67,6 +74,14 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'core',
+
+    # Apps v2 (voir l'issue Décisions, D1)
+    'accounts',
+    'audit',
+    'collecte',
+    'bulkops',
+    'portal',
+    'outreach',
 ]
 
 MIDDLEWARE = [
@@ -103,31 +118,16 @@ WSGI_APPLICATION = 'impactData.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# PostgreSQL partout (décision D2). Format : postgres://user:password@host:port/name
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.parse(
+        config('DATABASE_URL', default='postgres://impactdata:impactdata@localhost:5432/impactdata'),
+        conn_max_age=config('DB_CONN_MAX_AGE', default=60, cast=int),
+    )
 }
 
-# Configuration MySQL (commentée pour le développement avec SQLite)
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.mysql',
-#         'NAME': config('DB_NAME'), 
-#         'USER': config('DB_USER'),
-#         'PASSWORD': config('DB_PASSWORD'), 
-#         'HOST': config('DB_HOST'), 
-#         'PORT': config('DB_PORT', cast=int),  
-#         'OPTIONS': {
-#             'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-#             'charset': 'utf8mb4',
-#             'use_unicode': True,
-#         },
-#     }
-# }
-
 AUTH_USER_MODEL = 'core.User'
+LOGIN_URL = 'core:login'
 
 
 # Password validation
@@ -178,13 +178,25 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 PRIVATE_MEDIA_ROOT = os.path.join(BASE_DIR, "private_media")
 
 # Cookie settings
-SESSION_COOKIE_SECURE = False  # Set to True in production with HTTPS
-CSRF_COOKIE_SECURE = False     # Set to True in production with HTTPS
+SESSION_COOKIE_SECURE = config('SECURE_COOKIES', default=not DEBUG, cast=bool)
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_HTTPONLY = True
-CSRF_TRUSTED_ORIGINS = ['http://127.0.0.1:8000']
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='http://127.0.0.1:8000,http://localhost:8000', cast=Csv())
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Celery (décision D3) : traitements en arrière-plan et tâches planifiées.
+CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379/0')
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379/1')
+CELERY_TASK_ALWAYS_EAGER = config('CELERY_TASK_ALWAYS_EAGER', default=False, cast=bool)
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_RESULT_EXTENDED = True
+CELERY_BEAT_SCHEDULE = {}
